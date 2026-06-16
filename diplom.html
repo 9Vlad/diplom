@@ -1,0 +1,1199 @@
+<!DOCTYPE html>
+<html lang="uk">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ЕкоМап — Екологічні проблеми міста</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+  <link
+    href="https://fonts.googleapis.com/css2?family=e-Ukraine:wght@300;400;500&family=Raleway:wght@400;500;600;700&display=swap"
+    rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0f1117;
+      --bg2: #161b26;
+      --bg3: #1e2535;
+      --bg4: #252d3f;
+      --border: rgba(255, 255, 255, 0.08);
+      --border2: rgba(255, 255, 255, 0.14);
+      --text: #e8eaf0;
+      --text2: #9aa5b8;
+      --text3: #6b7a93;
+      --accent: #3d9e6e;
+      --accent2: #2d7a55;
+      --accent-glow: rgba(61, 158, 110, 0.18);
+      --red: #e05252;
+      --orange: #e08a38;
+      --yellow: #d4b84a;
+      --blue: #4a8fd4;
+      --purple: #8a6fd4;
+      --teal: #4acbcb;
+      --radius: 12px;
+      --radius-sm: 8px;
+      --shadow: 0 4px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Raleway', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .topbar {
+      height: 56px;
+      flex-shrink: 0;
+      background: var(--bg2);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 0 20px;
+      z-index: 1000;
+      position: relative;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .logo-icon {
+      width: 32px;
+      height: 32px;
+      background: var(--accent);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+
+    .logo-text {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+    }
+
+    .logo-text span {
+      color: var(--accent);
+    }
+
+    .topbar-city {
+      font-size: 13px;
+      color: var(--text2);
+      padding: 4px 10px;
+      background: var(--bg3);
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      cursor: pointer;
+    }
+
+    .topbar-right {
+      margin-left: auto;
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn {
+      padding: 7px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text);
+      font-size: 13px;
+      font-family: 'Raleway', sans-serif;
+      cursor: pointer;
+      transition: all .2s;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      border-color: var(--border2);
+      background: var(--bg3);
+    }
+
+    .btn-accent {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .btn-accent:hover {
+      background: var(--accent2);
+      border-color: var(--accent2);
+    }
+
+    .badge-count {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 18px;
+      height: 18px;
+      background: var(--red);
+      border-radius: 50%;
+      font-size: 11px;
+      font-weight: 700;
+      color: #fff;
+      margin-left: 5px;
+    }
+
+    .main {
+      display: flex;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    #map {
+      flex: 1;
+    }
+
+    .sidebar {
+      width: 340px;
+      flex-shrink: 0;
+      background: var(--bg2);
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .sidebar-tabs {
+      display: flex;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .tab {
+      flex: 1;
+      padding: 12px 0;
+      text-align: center;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      color: var(--text2);
+      transition: all .2s;
+      border-bottom: 2px solid transparent;
+    }
+
+    .tab.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+    }
+
+    .tab:hover:not(.active) {
+      color: var(--text);
+      background: var(--bg3);
+    }
+
+    .tab-content {
+      display: none;
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+    }
+
+    .tab-content.active {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .filter-section h4 {
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--text3);
+      margin-bottom: 10px;
+    }
+
+    .filter-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .chip {
+      padding: 5px 10px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 500;
+      border: 1px solid var(--border);
+      color: var(--text2);
+      cursor: pointer;
+      transition: all .2s;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .chip.active {
+      border-color: currentColor;
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .chip[data-cat="air"].active {
+      color: var(--blue);
+    }
+
+    .chip[data-cat="water"].active {
+      color: var(--teal);
+    }
+
+    .chip[data-cat="waste"].active {
+      color: var(--orange);
+    }
+
+    .chip[data-cat="noise"].active {
+      color: var(--purple);
+    }
+
+    .chip[data-cat="green"].active {
+      color: var(--accent);
+    }
+
+    .chip[data-cat="industrial"].active {
+      color: var(--red);
+    }
+
+    .chip[data-status].active {
+      color: var(--yellow);
+    }
+
+    .chip:hover {
+      background: var(--bg3);
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .stat-card {
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .stat-num {
+      font-size: 22px;
+      font-weight: 700;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      color: var(--text3);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .stat-bar {
+      height: 4px;
+      background: var(--bg4);
+      border-radius: 2px;
+      margin-top: 4px;
+      overflow: hidden;
+    }
+
+    .stat-fill {
+      height: 100%;
+      border-radius: 2px;
+      transition: width .6s ease;
+    }
+
+    .problem-card {
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+      cursor: pointer;
+      transition: all .2s;
+    }
+
+    .problem-card:hover {
+      border-color: var(--border2);
+      background: var(--bg4);
+      transform: translateY(-1px);
+    }
+
+    .problem-card-top {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .cat-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+
+    .problem-card-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .problem-title {
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 3px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .problem-meta {
+      font-size: 11px;
+      color: var(--text3);
+    }
+
+    .status-pill {
+      font-size: 10px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 10px;
+      border: 1px solid;
+      margin-top: 4px;
+      display: inline-block;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    .status-new {
+      color: var(--blue);
+      border-color: var(--blue);
+      background: rgba(74, 143, 212, 0.1);
+    }
+
+    .status-progress {
+      color: var(--yellow);
+      border-color: var(--yellow);
+      background: rgba(212, 184, 74, 0.1);
+    }
+
+    .status-done {
+      color: var(--accent);
+      border-color: var(--accent);
+      background: var(--accent-glow);
+    }
+
+    .problem-votes {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 12px;
+      margin-top: 8px;
+      color: var(--text2);
+    }
+
+    .vote-btn {
+      padding: 3px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      cursor: pointer;
+      font-size: 11px;
+      transition: all .2s;
+      color: var(--text2);
+      font-family: 'Raleway', sans-serif;
+    }
+
+    .vote-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .vote-btn.voted {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-glow);
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .form-group label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text2);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .form-input,
+    .form-select,
+    .form-textarea {
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text);
+      font-family: 'Raleway', sans-serif;
+      font-size: 14px;
+      padding: 10px 12px;
+      transition: border-color .2s;
+    }
+
+    .form-input:focus,
+    .form-select:focus,
+    .form-textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .form-select option {
+      background: var(--bg3);
+    }
+
+    .form-textarea {
+      resize: vertical;
+      min-height: 80px;
+    }
+
+    .cat-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 6px;
+    }
+
+    .cat-option {
+      padding: 8px 6px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      text-align: center;
+      cursor: pointer;
+      transition: all .2s;
+      font-size: 12px;
+    }
+
+    .cat-option:hover {
+      border-color: var(--border2);
+      background: var(--bg3);
+    }
+
+    .cat-option.selected {
+      border-color: var(--accent);
+      background: var(--accent-glow);
+    }
+
+    .cat-option .ico {
+      font-size: 20px;
+      display: block;
+      margin-bottom: 3px;
+    }
+
+    .map-hint {
+      background: var(--bg3);
+      border: 1px dashed var(--border2);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--text2);
+      cursor: pointer;
+      transition: all .2s;
+    }
+
+    .map-hint:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .map-hint.active {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-glow);
+    }
+
+    .coord-display {
+      font-size: 11px;
+      color: var(--accent);
+      margin-top: 4px;
+      font-family: monospace;
+    }
+
+    .detail-panel {
+      position: absolute;
+      bottom: 20px;
+      left: 20px;
+      width: 320px;
+      background: var(--bg2);
+      border: 1px solid var(--border2);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+      z-index: 500;
+      display: none;
+    }
+
+    .detail-panel.visible {
+      display: block;
+    }
+
+    .detail-close {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      background: var(--bg3);
+      border: none;
+      color: var(--text2);
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all .2s;
+    }
+
+    .detail-close:hover {
+      background: var(--bg4);
+      color: var(--text);
+    }
+
+    .detail-cat {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .detail-title {
+      font-size: 15px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .detail-desc {
+      font-size: 13px;
+      color: var(--text2);
+      line-height: 1.5;
+      margin-bottom: 10px;
+    }
+
+    .detail-meta-row {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    .detail-meta-item {
+      font-size: 11px;
+      color: var(--text3);
+    }
+
+    .detail-meta-item strong {
+      color: var(--text2);
+    }
+
+    .detail-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      z-index: 9999;
+      background: var(--bg2);
+      border: 1px solid var(--border2);
+      border-radius: var(--radius);
+      padding: 12px 16px;
+      font-size: 13px;
+      box-shadow: var(--shadow);
+      transform: translateY(80px);
+      opacity: 0;
+      transition: all .3s;
+      max-width: 280px;
+    }
+
+    .toast.show {
+      transform: translateY(0);
+      opacity: 1;
+    }
+
+    .leaflet-container {
+      background: #0d1019 !important;
+    }
+
+    .leaflet-tile {
+      filter: brightness(0.85) saturate(0.7) hue-rotate(190deg);
+    }
+
+    .leaflet-popup-content-wrapper {
+      background: var(--bg2);
+      border: 1px solid var(--border2);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      color: var(--text);
+      font-family: 'Raleway', sans-serif;
+    }
+
+    .leaflet-popup-tip {
+      background: var(--bg2);
+    }
+
+    .leaflet-popup-content {
+      font-size: 13px;
+      margin: 12px 14px;
+    }
+
+    .leaflet-control-zoom a {
+      background: var(--bg2) !important;
+      border-color: var(--border) !important;
+      color: var(--text) !important;
+    }
+
+    .leaflet-control-zoom a:hover {
+      background: var(--bg3) !important;
+    }
+
+    .custom-marker {
+      width: 36px;
+      height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50% 50% 50% 0;
+      transform: rotate(-45deg);
+      border: 2px solid rgba(255, 255, 255, 0.2);
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+    }
+
+    .custom-marker-inner {
+      transform: rotate(45deg);
+      font-size: 16px;
+    }
+
+    ::-webkit-scrollbar {
+      width: 4px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: var(--bg4);
+      border-radius: 2px;
+    }
+
+    .progress-strip {
+      height: 3px;
+      background: linear-gradient(90deg, var(--accent), var(--teal), var(--blue));
+      flex-shrink: 0;
+    }
+
+    .divider {
+      height: 1px;
+      background: var(--border);
+      margin: 4px 0;
+    }
+
+    @media (max-width: 768px) {
+      .sidebar {
+        display: none;
+      }
+
+      .detail-panel {
+        left: 10px;
+        right: 10px;
+        width: auto;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="progress-strip"></div>
+
+  <div class="topbar">
+    <div class="logo">
+      <div class="logo-icon">🌿</div>
+      <div class="logo-text">Мапа</span></div>
+    </div>
+    <div class="topbar-city" onclick="locateUser()">📍 Дніпро</div>
+    <div class="topbar-right">
+      <button class="btn"
+        onclick="switchTab('list'); setTimeout(()=>document.querySelector('[data-tab=list]').click(),50)">
+        Проблеми <span class="badge-count" id="total-badge">0</span>
+      </button>
+      <button class="btn btn-accent"
+        onclick="switchTab('add'); setTimeout(()=>document.querySelector('[data-tab=add]').click(),50)">
+        + Повідомити
+      </button>
+    </div>
+  </div>
+
+  <div class="main">
+    <div id="map"></div>
+
+    <div class="sidebar">
+      <div class="sidebar-tabs">
+        <div class="tab active" data-tab="filter" onclick="switchTab('filter')">🔍 Фільтри</div>
+        <div class="tab" data-tab="list" onclick="switchTab('list')">📋 Список</div>
+        <div class="tab" data-tab="stats" onclick="switchTab('stats')">📊 Статистика</div>
+        <div class="tab" data-tab="add" onclick="switchTab('add')">➕ Додати</div>
+      </div>
+
+      <div class="tab-content active" id="tab-filter">
+        <div class="filter-section">
+          <h4>Категорія</h4>
+          <div class="filter-chips">
+            <div class="chip active" data-cat="air" onclick="toggleFilter('cat','air',this)">💨 Повітря</div>
+            <div class="chip active" data-cat="water" onclick="toggleFilter('cat','water',this)">💧 Вода</div>
+            <div class="chip active" data-cat="waste" onclick="toggleFilter('cat','waste',this)">🗑️ Відходи</div>
+            <div class="chip active" data-cat="noise" onclick="toggleFilter('cat','noise',this)">🔊 Шум</div>
+            <div class="chip active" data-cat="green" onclick="toggleFilter('cat','green',this)">🌳 Зелені зони</div>
+            <div class="chip active" data-cat="industrial" onclick="toggleFilter('cat','industrial',this)">🏭
+              Промисловість</div>
+          </div>
+        </div>
+        <div class="divider"></div>
+        <div class="filter-section">
+          <h4>Статус</h4>
+          <div class="filter-chips">
+            <div class="chip active" data-status="new" onclick="toggleFilter('status','new',this)">🔵 Нові</div>
+            <div class="chip active" data-status="progress" onclick="toggleFilter('status','progress',this)">🟡 В роботі
+            </div>
+            <div class="chip active" data-status="done" onclick="toggleFilter('status','done',this)">✅ Вирішено</div>
+          </div>
+        </div>
+        <div class="divider"></div>
+        <div class="filter-section">
+          <h4>Сортування</h4>
+          <select class="form-select" onchange="sortProblems(this.value)">
+            <option value="votes">За кількістю голосів</option>
+            <option value="date">За датою</option>
+            <option value="status">За статусом</option>
+          </select>
+        </div>
+        <button class="btn" style="margin-top:4px" onclick="resetFilters()">↺ Скинути фільтри</button>
+      </div>
+
+      <div class="tab-content" id="tab-list">
+        <div id="problem-list"></div>
+      </div>
+
+      <div class="tab-content" id="tab-stats">
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-num" id="s-total" style="color:var(--text)">0</div>
+            <div class="stat-label">Всього проблем</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-num" id="s-new" style="color:var(--blue)">0</div>
+            <div class="stat-label">Нових</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-num" id="s-progress" style="color:var(--yellow)">0</div>
+            <div class="stat-label">В роботі</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-num" id="s-done" style="color:var(--accent)">0</div>
+            <div class="stat-label">Вирішено</div>
+          </div>
+        </div>
+
+        <div style="margin-top:8px;">
+          <h4
+            style="font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:0.8px;color:var(--text3);margin-bottom:10px;">
+            За категоріями</h4>
+          <div id="cat-stats" style="display:flex;flex-direction:column;gap:8px;"></div>
+        </div>
+
+        <div style="margin-top:8px;">
+          <h4
+            style="font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:0.8px;color:var(--text3);margin-bottom:10px;">
+            Активність по місяцях</h4>
+          <canvas id="activity-chart" height="80" style="width:100%"></canvas>
+        </div>
+      </div>
+
+      <div class="tab-content" id="tab-add">
+        <div class="form-group">
+          <label>Категорія *</label>
+          <div class="cat-grid">
+            <div class="cat-option" data-cat="air" onclick="selectCat(this,'air')"><span class="ico">💨</span>Повітря
+            </div>
+            <div class="cat-option" data-cat="water" onclick="selectCat(this,'water')"><span class="ico">💧</span>Вода
+            </div>
+            <div class="cat-option" data-cat="waste" onclick="selectCat(this,'waste')"><span
+                class="ico">🗑️</span>Відходи</div>
+            <div class="cat-option" data-cat="noise" onclick="selectCat(this,'noise')"><span class="ico">🔊</span>Шум
+            </div>
+            <div class="cat-option" data-cat="green" onclick="selectCat(this,'green')"><span class="ico">🌳</span>Зелені
+              зони</div>
+            <div class="cat-option" data-cat="industrial" onclick="selectCat(this,'industrial')"><span
+                class="ico">🏭</span>Промисловість</div>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Заголовок *</label>
+          <input class="form-input" id="add-title" placeholder="Опишіть проблему коротко" maxlength="80">
+        </div>
+        <div class="form-group">
+          <label>Детальний опис</label>
+          <textarea class="form-textarea" id="add-desc"
+            placeholder="Що сталось? Коли ви це помітили? Який масштаб проблеми?"></textarea>
+        </div>
+        <div class="form-group">
+          <label>Місце на карті *</label>
+          <div class="map-hint" id="map-hint" onclick="startPinDrop()">
+            📍 Натисніть, щоб поставити мітку на карті
+          </div>
+          <div class="coord-display" id="coord-display" style="display:none"></div>
+        </div>
+        <div class="form-group">
+          <label>Ваше ім'я (необов'язково)</label>
+          <input class="form-input" id="add-author" placeholder="Анонімно">
+        </div>
+        <button class="btn btn-accent" onclick="submitProblem()" style="width:100%;margin-top:4px">
+          📤 Надіслати повідомлення
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="detail-panel" id="detail-panel">
+    <button class="detail-close" onclick="closeDetail()">✕</button>
+    <div class="detail-cat" id="detail-cat"></div>
+    <div class="detail-title" id="detail-title"></div>
+    <div class="detail-desc" id="detail-desc"></div>
+    <div class="detail-meta-row" id="detail-meta"></div>
+    <div class="detail-actions" id="detail-actions"></div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+  <script>
+    const CATS = {
+      air: { label: 'Забруднення повітря', ico: '💨', color: '#4a8fd4' },
+      water: { label: 'Забруднення води', ico: '💧', color: '#4acbcb' },
+      waste: { label: 'Незаконні відходи', ico: '🗑️', color: '#e08a38' },
+      noise: { label: 'Шумове забруднення', ico: '🔊', color: '#8a6fd4' },
+      green: { label: 'Знищення зелених зон', ico: '🌳', color: '#3d9e6e' },
+      industrial: { label: 'Промислові викиди', ico: '🏭', color: '#e05252' }
+    };
+
+    const STATUSES = {
+      new: { label: 'Нова', color: '#4a8fd4' },
+      progress: { label: 'В роботі', color: '#d4b84a' },
+      done: { label: 'Вирішено', color: '#3d9e6e' }
+    };
+
+    let problems = [
+      { id: 1, cat: 'industrial', title: 'Чорний дим з заводу «Дніпроспецсталь»', desc: 'Щовечора після 19:00 над заводом стоїть стовп чорного диму. Запах горілого металу відчувається в Амур-Нижньодніпровському районі на відстані кількох кілометрів.', lat: 48.432, lng: 35.071, date: '2024-11-12', author: 'Марія К.', votes: 47, status: 'progress' },
+      { id: 2, cat: 'waste', title: 'Стихійне звалище на Лівому березі', desc: 'Між вулицями Янтарною та Ливарною утворилося велике стихійне звалище. Сміття горить вже другий тиждень, дим іде в бік житлового масиву.', lat: 48.471, lng: 35.098, date: '2024-11-18', author: 'Олег П.', votes: 38, status: 'new' },
+      { id: 3, cat: 'water', title: 'Каламутна вода у Новокодацькому районі', desc: 'Вже три дні вода жовтуватого кольору, поганий запах із крану. Мешканці вулиці Курчатова скаржаться масово, комунальні служби не реагують.', lat: 48.502, lng: 35.037, date: '2024-11-20', author: 'Наталія В.', votes: 62, status: 'progress' },
+      { id: 4, cat: 'green', title: 'Вирубка дерев у парку Шевченка', desc: 'Знесено близько 30 дерев без відповідних дозволів у парку Шевченка. Техніка приїхала вночі, мешканці не були попереджені.', lat: 48.455, lng: 35.033, date: '2024-11-05', author: 'Андрій М.', votes: 29, status: 'new' },
+      { id: 5, cat: 'noise', title: 'Цілодобовий шум будівництва на Набережній', desc: 'Будівництво готельного комплексу ведеться й уночі, шум перфораторів та важкої техніки не дає спати мешканцям прилеглих вулиць Набережної Перемоги.', lat: 48.458, lng: 35.052, date: '2024-11-22', author: 'Тетяна Л.', votes: 14, status: 'done' },
+      { id: 6, cat: 'air', title: 'Горить суха трава на схилах Дніпра', desc: 'В Самарському районі декілька днів тліє суха рослинність на схилах. Дим з вітром іде прямо в бік Перемоги.', lat: 48.440, lng: 35.082, date: '2024-11-09', author: 'Василь Г.', votes: 21, status: 'done' },
+      { id: 7, cat: 'waste', title: 'Хімічні бочки на березі Дніпра', desc: 'Виявлено кілька металевих бочок з невідомою рідиною поблизу пляжу в Мандриківці. Є характерний хімічний запах, діти грають поруч.', lat: 48.437, lng: 35.058, date: '2024-11-23', author: 'Анонімно', votes: 55, status: 'progress' },
+      { id: 8, cat: 'industrial', title: 'Пил після вибухів на «Сталі»', desc: 'Після планових вибухових робіт пил вкриває автомобілі та тераси будинків у Центральному та Чечелівському районах в радіусі 2–3 км.', lat: 48.448, lng: 35.029, date: '2024-10-30', author: 'Ірина С.', votes: 83, status: 'new' },
+      { id: 9, cat: 'water', title: 'Злив відходів у Річку Самара', desc: 'З промислової зони спостерігається трубопровід, по якому темна рідина тече напряму у річку Самару в районі Самарського парку.', lat: 48.489, lng: 35.109, date: '2024-11-15', author: 'Дмитро Б.', votes: 41, status: 'new' },
+      { id: 10, cat: 'air', title: 'Запах із очисних споруд у Придніпровську', desc: 'Запах гнилі та сірководню розповсюджується до 4 км у Придніпровському районі. Особливо відчутно вранці та після дощу.', lat: 48.421, lng: 35.047, date: '2024-11-01', author: 'Юлія Р.', votes: 18, status: 'progress' }
+    ];
+
+    let nextId = problems.length + 1;
+    let activeFilters = { cat: new Set(Object.keys(CATS)), status: new Set(Object.keys(STATUSES)) };
+    let sortMode = 'votes';
+    let selectedCat = null;
+    let pinDropMode = false;
+    let pendingCoords = null;
+    let markers = {};
+    let map;
+
+    map = L.map('map', { zoomControl: false, attributionControl: false }).setView([48.464, 35.046], 13);
+    L.control.zoom({ position: 'topright' }).addTo(map);
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19
+    }).addTo(map);
+
+    map.on('click', function (e) {
+      if (!pinDropMode) return;
+      pendingCoords = e.latlng;
+      document.getElementById('coord-display').style.display = 'block';
+      document.getElementById('coord-display').textContent = `📍 ${e.latlng.lat.toFixed(5)}, ${e.latlng.lng.toFixed(5)}`;
+      document.getElementById('map-hint').textContent = '✅ Мітку встановлено — змініть, натиснувши ще раз';
+      document.getElementById('map-hint').classList.add('active');
+      stopPinDrop();
+    });
+
+    function startPinDrop() {
+      if (pinDropMode) { stopPinDrop(); return; }
+      pinDropMode = true;
+      map.getContainer().style.cursor = 'crosshair';
+      document.getElementById('map-hint').textContent = '🖱️ Клікніть на карті для вибору місця…';
+      document.getElementById('map-hint').classList.add('active');
+    }
+    function stopPinDrop() {
+      pinDropMode = false;
+      map.getContainer().style.cursor = '';
+    }
+
+    function makeIcon(cat) {
+      const c = CATS[cat].color;
+      return L.divIcon({
+        className: '',
+        html: `<div style="width:34px;height:34px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:${c};border:2px solid rgba(255,255,255,0.25);box-shadow:0 3px 12px rgba(0,0,0,0.5);display:flex;align-items:center;justify-content:center;">
+      <span style="transform:rotate(45deg);font-size:15px;line-height:1;">${CATS[cat].ico}</span></div>`,
+        iconSize: [34, 34],
+        iconAnchor: [17, 34],
+        popupAnchor: [0, -36]
+      });
+    }
+
+    function renderMarkers() {
+      Object.values(markers).forEach(m => map.removeLayer(m));
+      markers = {};
+      filteredProblems().forEach(p => {
+        const m = L.marker([p.lat, p.lng], { icon: makeIcon(p.cat) }).addTo(map);
+        m.on('click', () => showDetail(p.id));
+        markers[p.id] = m;
+      });
+    }
+
+    function filteredProblems() {
+      return problems
+        .filter(p => activeFilters.cat.has(p.cat) && activeFilters.status.has(p.status))
+        .sort((a, b) => {
+          if (sortMode === 'votes') return b.votes - a.votes;
+          if (sortMode === 'date') return new Date(b.date) - new Date(a.date);
+          return 0;
+        });
+    }
+
+    function toggleFilter(type, val, el) {
+      const set = activeFilters[type];
+      set.has(val) ? set.delete(val) : set.add(val);
+      el.classList.toggle('active', set.has(val));
+      refresh();
+    }
+
+    function resetFilters() {
+      activeFilters.cat = new Set(Object.keys(CATS));
+      activeFilters.status = new Set(Object.keys(STATUSES));
+      document.querySelectorAll('.chip').forEach(c => c.classList.add('active'));
+      refresh();
+    }
+
+    function sortProblems(v) { sortMode = v; renderList(); }
+
+    function renderList() {
+      const list = document.getElementById('problem-list');
+      const fp = filteredProblems();
+      document.getElementById('total-badge').textContent = problems.length;
+      list.innerHTML = fp.length ? '' : '<div style="color:var(--text3);font-size:13px;text-align:center;padding:24px;">Немає проблем за обраними фільтрами</div>';
+      fp.forEach(p => {
+        const div = document.createElement('div');
+        div.className = 'problem-card';
+        div.innerHTML = `
+      <div class="problem-card-top">
+        <div class="cat-icon" style="background:${CATS[p.cat].color}22;">${CATS[p.cat].ico}</div>
+        <div class="problem-card-info">
+          <div class="problem-title">${p.title}</div>
+          <div class="problem-meta">${CATS[p.cat].label} · ${p.date}</div>
+          <div class="status-pill status-${p.status}">${STATUSES[p.status].label}</div>
+        </div>
+      </div>
+      <div class="problem-votes">
+        <button class="vote-btn ${(p._voted ? 'voted' : '')}" onclick="vote(event,${p.id})">👍 ${p.votes}</button>
+        <span style="flex:1"></span>
+        <span style="font-size:11px;color:var(--text3)">👤 ${p.author}</span>
+      </div>`;
+        div.addEventListener('click', e => { if (!e.target.classList.contains('vote-btn')) { showDetail(p.id); map.flyTo([p.lat, p.lng], 16, { duration: 0.8 }); } });
+        list.appendChild(div);
+      });
+    }
+
+    function renderStats() {
+      const total = problems.length;
+      const byStatus = { new: 0, progress: 0, done: 0 };
+      const byCat = {};
+      problems.forEach(p => {
+        byStatus[p.status]++;
+        byCat[p.cat] = (byCat[p.cat] || 0) + 1;
+      });
+      document.getElementById('s-total').textContent = total;
+      document.getElementById('s-new').textContent = byStatus.new;
+      document.getElementById('s-progress').textContent = byStatus.progress;
+      document.getElementById('s-done').textContent = byStatus.done;
+
+      const catEl = document.getElementById('cat-stats');
+      catEl.innerHTML = '';
+      Object.entries(byCat).sort((a, b) => b[1] - a[1]).forEach(([cat, count]) => {
+        const pct = Math.round((count / total) * 100);
+        catEl.innerHTML += `<div>
+      <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:3px;">
+        <span>${CATS[cat].ico} ${CATS[cat].label}</span><span style="color:var(--text3)">${count}</span>
+      </div>
+      <div class="stat-bar"><div class="stat-fill" style="width:${pct}%;background:${CATS[cat].color}"></div></div>
+    </div>`;
+      });
+
+      const canvas = document.getElementById('activity-chart');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      canvas.width = canvas.offsetWidth * 2;
+      canvas.height = 160;
+      const months = ['Вер', 'Жов', 'Лис', 'Гру', 'Січ', 'Лют'];
+      const vals = [3, 7, 10, 5, 8, 6];
+      const maxV = Math.max(...vals);
+      const bw = canvas.width / (months.length * 1.5);
+      const gap = bw * 0.5;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      vals.forEach((v, i) => {
+        const x = i * (bw + gap) + gap;
+        const h = (v / maxV) * 100;
+        const y = 120 - h;
+        const grad = ctx.createLinearGradient(0, y, 0, 120);
+        grad.addColorStop(0, '#3d9e6e');
+        grad.addColorStop(1, '#3d9e6e44');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.roundRect(x, y, bw, h, 3);
+        ctx.fill();
+        ctx.fillStyle = '#6b7a93';
+        ctx.font = `${bw * 0.55}px Raleway, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.fillText(months[i], x + bw / 2, 140);
+      });
+    }
+
+    function showDetail(id) {
+      const p = problems.find(x => x.id === id);
+      if (!p) return;
+      document.getElementById('detail-cat').innerHTML = `<div style="width:32px;height:32px;border-radius:8px;background:${CATS[p.cat].color}22;display:flex;align-items:center;justify-content:center;font-size:18px">${CATS[p.cat].ico}</div><div><div style="font-size:12px;color:var(--text2)">${CATS[p.cat].label}</div><div class="status-pill status-${p.status}" style="margin-top:2px">${STATUSES[p.status].label}</div></div>`;
+      document.getElementById('detail-title').textContent = p.title;
+      document.getElementById('detail-desc').textContent = p.desc;
+      document.getElementById('detail-meta').innerHTML = `<div class="detail-meta-item"><strong>Дата:</strong> ${p.date}</div><div class="detail-meta-item"><strong>Автор:</strong> ${p.author}</div><div class="detail-meta-item"><strong>👍</strong> ${p.votes} голосів</div>`;
+      document.getElementById('detail-actions').innerHTML = `
+    <button class="btn ${p._voted ? 'btn-accent' : ''}" onclick="vote(event,${p.id})" style="flex:1">${p._voted ? '👍 Підтримано' : '👍 Підтримати'}</button>
+    <button class="btn" onclick="shareProb(${p.id})" style="flex:1">📤 Поділитись</button>`;
+      document.getElementById('detail-panel').classList.add('visible');
+    }
+
+    function closeDetail() { document.getElementById('detail-panel').classList.remove('visible'); }
+
+    function vote(e, id) {
+      e.stopPropagation();
+      const p = problems.find(x => x.id === id);
+      if (!p) return;
+      p._voted = !p._voted;
+      p.votes += p._voted ? 1 : -1;
+      refresh();
+      if (document.getElementById('detail-panel').classList.contains('visible')) showDetail(id);
+      showToast(p._voted ? '👍 Ваш голос враховано!' : 'Голос знято');
+    }
+
+    function selectCat(el, cat) {
+      document.querySelectorAll('.cat-option').forEach(c => c.classList.remove('selected'));
+      el.classList.add('selected');
+      selectedCat = cat;
+    }
+
+    function submitProblem() {
+      const title = document.getElementById('add-title').value.trim();
+      const desc = document.getElementById('add-desc').value.trim();
+      const author = document.getElementById('add-author').value.trim() || 'Анонімно';
+      if (!selectedCat) { showToast('⚠️ Виберіть категорію', true); return; }
+      if (!title) { showToast('⚠️ Введіть заголовок', true); return; }
+      if (!pendingCoords) { showToast('⚠️ Поставте мітку на карті', true); return; }
+
+      const today = new Date().toISOString().split('T')[0];
+      const p = { id: nextId++, cat: selectedCat, title, desc: desc || 'Без опису.', lat: pendingCoords.lat, lng: pendingCoords.lng, date: today, author, votes: 0, status: 'new' };
+      problems.unshift(p);
+
+      document.getElementById('add-title').value = '';
+      document.getElementById('add-desc').value = '';
+      document.getElementById('add-author').value = '';
+      document.getElementById('coord-display').style.display = 'none';
+      document.getElementById('map-hint').textContent = '📍 Натисніть, щоб поставити мітку на карті';
+      document.getElementById('map-hint').classList.remove('active');
+      document.querySelectorAll('.cat-option').forEach(c => c.classList.remove('selected'));
+      selectedCat = null;
+      pendingCoords = null;
+
+      refresh();
+      showDetail(p.id);
+      map.flyTo([p.lat, p.lng], 16, { duration: 0.8 });
+      showToast('✅ Проблему додано! Дякуємо за небайдужість.');
+      setTimeout(() => document.querySelector('[data-tab=list]').click(), 600);
+    }
+
+    function switchTab(name) {
+      document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === name));
+      document.querySelectorAll('.tab-content').forEach(t => t.classList.toggle('active', t.id === 'tab-' + name));
+      if (name === 'stats') renderStats();
+    }
+
+    function refresh() {
+      renderMarkers();
+      renderList();
+      document.getElementById('total-badge').textContent = problems.length;
+    }
+
+    function showToast(msg, isErr = false) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.style.borderColor = isErr ? 'var(--red)' : 'var(--accent)';
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2800);
+    }
+
+    function shareProb(id) {
+      d
+      const p = problems.find(x => x.id === id);
+      if (!p) return;
+      const text = `🌿 Мапа: "${p.title}" — ${CATS[p.cat].label}`;
+      if (navigator.share) navigator.share({ title: text, url: window.location.href });
+      else { navigator.clipboard.writeText(text); showToast('📋 Скопійовано в буфер обміну'); }
+    }
+
+    function locateUser() {
+      if (!navigator.geolocation) { showToast('Геолокація недоступна', true); return; }
+      navigator.geolocation.getCurrentPosition(pos => {
+        map.flyTo([pos.coords.latitude, pos.coords.longitude], 15);
+        showToast('📍 Переміщено до вашого місця');
+      }, () => showToast('Не вдалося визначити місце', true));
+    }
+
+    refresh();
+  </script>
+</body>
+
+</html>
