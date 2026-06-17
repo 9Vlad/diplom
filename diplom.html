@@ -914,7 +914,7 @@
       done: { label: 'Вирішено', color: '#3d9e6e' }
     };
 
-    let problems = [
+    let problems = JSON.parse(localStorage.getItem('problems')) || [
       { id: 1, cat: 'industrial', title: 'Чорний дим з заводу «Дніпроспецсталь»', desc: 'Щовечора після 19:00 над заводом стоїть стовп чорного диму. Запах горілого металу відчувається в Амур-Нижньодніпровському районі на відстані кількох кілометрів.', lat: 48.432, lng: 35.071, date: '2024-11-12', author: 'Марія К.', votes: 47, status: 'progress' },
       { id: 2, cat: 'waste', title: 'Стихійне звалище на Лівому березі', desc: 'Між вулицями Янтарною та Ливарною утворилося велике стихійне звалище. Сміття горить вже другий тиждень, дим іде в бік житлового масиву.', lat: 48.471, lng: 35.098, date: '2024-11-18', author: 'Олег П.', votes: 38, status: 'new' },
       { id: 3, cat: 'water', title: 'Каламутна вода у Новокодацькому районі', desc: 'Вже три дні вода жовтуватого кольору, поганий запах із крану. Мешканці вулиці Курчатова скаржаться масово, комунальні служби не реагують.', lat: 48.502, lng: 35.037, date: '2024-11-20', author: 'Наталія В.', votes: 62, status: 'progress' },
@@ -1115,6 +1115,10 @@
       if (!p) return;
       p._voted = !p._voted;
       p.votes += p._voted ? 1 : -1;
+      localStorage.setItem(
+      'problems',
+      JSON.stringify(problems)
+      );
       refresh();
       if (document.getElementById('detail-panel').classList.contains('visible')) showDetail(id);
       showToast(p._voted ? '👍 Ваш голос враховано!' : 'Голос знято');
@@ -1137,6 +1141,10 @@
       const today = new Date().toISOString().split('T')[0];
       const p = { id: nextId++, cat: selectedCat, title, desc: desc || 'Без опису.', lat: pendingCoords.lat, lng: pendingCoords.lng, date: today, author, votes: 0, status: 'new' };
       problems.unshift(p);
+      localStorage.setItem(
+      'problems',
+      JSON.stringify(problems)
+      );
 
       document.getElementById('add-title').value = '';
       document.getElementById('add-desc').value = '';
@@ -1176,7 +1184,6 @@
     }
 
     function shareProb(id) {
-      d
       const p = problems.find(x => x.id === id);
       if (!p) return;
       const text = `🌿 Мапа: "${p.title}" — ${CATS[p.cat].label}`;
